@@ -1,0 +1,140 @@
+<div id="particles-bg"></div>
+
+<!-- START OVERLAY -->
+<div id="start-overlay" *ngIf="systemState === 'locked'">
+  <div class="quest-alert-box">
+    <div class="quest-header">⚔️ SYSTEM NOTIFICATION</div>
+    <div class="quest-body">
+      <p class="quest-msg">A daily quest has arrived.</p>
+      <p class="quest-desc">Will you accept the system challenge and start leveling up?</p>
+    </div>
+    <div class="quest-footer">
+      <button class="quest-btn accept" (click)="acceptQuest()">ACCEPT</button>
+      <button class="quest-btn reject" (click)="rejectQuest()">REJECT</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOOT OVERLAY -->
+<div id="boot-overlay" *ngIf="systemState === 'booting'">
+  <div class="boot-content">
+    <div class="boot-logo">⚔</div>
+    <div class="boot-text">SYSTEM INITIALIZING...</div>
+    <div class="boot-bar">
+      <div class="boot-fill" [style.width]="bootProgress + '%'"></div>
+    </div>
+    <div class="boot-sub">CHALLENGE PROTOCOL LOADING ({{bootProgress}}%)</div>
+  </div>
+</div>
+
+<!-- REJECTED OVERLAY -->
+<div id="rejected-overlay" *ngIf="systemState === 'rejected'">
+  <div class="quest-alert-box warning">
+    <div class="quest-header alert">⚠️ WARNING</div>
+    <div class="quest-body">
+      <p class="quest-msg">Penalty protocol will be activated if you reject.</p>
+      <p class="quest-desc">Do you still wish to refuse the quest?</p>
+    </div>
+    <div class="quest-footer">
+      <button class="quest-btn accept" (click)="acceptQuest()">RECONSIDER</button>
+    </div>
+  </div>
+</div>
+
+<!-- SOUND TOGGLE -->
+<button id="sound-btn" (click)="toggleSound()" [title]="soundEnabled ? 'Sound On' : 'Sound Off'">
+  <span *ngIf="soundEnabled">🔊</span>
+  <span *ngIf="!soundEnabled">🔇</span>
+</button>
+
+<!-- MAIN APP -->
+<div id="app" *ngIf="systemState === 'loaded'">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <div class="system-badge">⚔ SOLO SYSTEM</div>
+      <h1 class="main-title">
+        <span class="glow-text">30 DAYS</span>
+        <span class="sub-title">CHALLENGE</span>
+      </h1>
+    </div>
+    <div class="header-right">
+      <div class="day-bubble">
+        <div class="day-label">CURRENT DAY</div>
+        <div class="day-number"><span>{{currentDay}}</span><span class="day-total">/30</span></div>
+      </div>
+      <div class="date-display">{{getDateDisplay()}}</div>
+      <div class="xp-bar-wrapper">
+        <div class="xp-label">DAILY XP <span>{{getDoneCount()}}</span>/<span>{{getTotalCount()}}</span></div>
+        <div class="xp-bar">
+          <div class="xp-fill" [style.width]="getXPPercent() + '%'"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- DAY NAVIGATION -->
+  <div class="day-nav">
+    <button class="nav-btn" (click)="changeCurrentDay(-1)" [disabled]="currentDay <= 1">◀ PREV</button>
+    <div class="day-pills" id="day-pills">
+      <button *ngFor="let d of dayPills"
+              class="day-pill"
+              [ngClass]="{'active': d === currentDay, 'completed': getDayStatus(d) === 'completed', 'partial': getDayStatus(d) === 'partial'}"
+              (click)="changeDay(d)">
+        {{d}}
+      </button>
+    </div>
+    <button class="nav-btn" (click)="changeCurrentDay(1)" [disabled]="currentDay >= 30">NEXT ▶</button>
+  </div>
+
+  <!-- QUOTE -->
+  <div id="quote-section" class="quote-section">
+    <div class="quote-text">{{getCurrentQuote()}}</div>
+  </div>
+
+  <!-- TASK GRID -->
+  <div id="task-grid" class="task-grid">
+    <div *ngFor="let cat of categories; let catIndex = index"
+         class="cat-card"
+         [ngClass]="cat.colorClass">
+
+      <!-- Category Progress Bar -->
+      <div class="cat-progress-bar">
+        <div class="cat-progress-fill" [style.width]="getCategoryProgress(cat, currentDay).percent + '%'"></div>
+      </div>
+
+      <!-- Category Header -->
+      <div class="cat-header">
+        <span class="cat-icon">{{cat.icon}}</span>
+        <span class="cat-title">{{cat.title}}</span>
+        <span class="cat-progress">{{getCategoryProgress(cat, currentDay).done}}/{{getCategoryProgress(cat, currentDay).total}}</span>
+      </div>
+
+      <!-- Task List -->
+      <div class="task-list">
+        <div *ngFor="let task of cat.tasks; let taskIndex = index"
+             class="task-item"
+             [ngClass]="{'done': isTaskDone(cat.id, taskIndex)}"
+             (click)="toggleTask(cat.id, taskIndex)">
+
+          <div class="task-check"></div>
+          <span class="task-num">{{getGlobalTaskIndex(catIndex, taskIndex)}}.</span>
+          <span class="task-text">{{task.name}}</span>
+          <span class="task-xp-badge">+{{getTaskXP(taskIndex)}} XP</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL UP POPUP -->
+  <div id="levelup-popup" class="levelup-popup" [ngClass]="{'hidden': !showLevelUp}">
+    <div class="levelup-content">
+      <div class="levelup-icon">⚡</div>
+      <div class="levelup-title">LEVEL UP!</div>
+      <div class="levelup-sub">{{levelUpMessage}}</div>
+      <div class="levelup-confetti" *ngIf="showLevelUp"></div>
+    </div>
+  </div>
+
+</div>

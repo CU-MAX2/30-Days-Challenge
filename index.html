@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>30 Days Challenge — Solo System</title>
+  <meta name="description" content="A Solo Leveling inspired 30 Days Challenge tracker to level up your daily habits." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <app-root></app-root>
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+</body>
+</html>
+  <div class="quest-alert-box">
+    <div class="quest-header">⚔️ SYSTEM NOTIFICATION</div>
+    <div class="quest-body">
+      <p class="quest-msg">A daily quest has arrived.</p>
+      <p class="quest-desc">Will you accept the system challenge and start leveling up?</p>
+    </div>
+    <div class="quest-footer">
+      <button class="quest-btn accept" ng-click="acceptQuest()">ACCEPT</button>
+      <button class="quest-btn reject" ng-click="rejectQuest()">REJECT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SYSTEM BOOT OVERLAY ===== -->
+<div id="boot-overlay" ng-if="systemState === 'booting'">
+  <div class="boot-content">
+    <div class="boot-logo">⚔</div>
+    <div class="boot-text">SYSTEM INITIALIZING...</div>
+    <div class="boot-bar">
+      <div class="boot-fill" ng-style="{'width': bootProgress + '%'}"></div>
+    </div>
+    <div class="boot-sub">CHALLENGE PROTOCOL LOADING ({{bootProgress}}%)</div>
+  </div>
+</div>
+
+<!-- ===== REJECTED OVERLAY ===== -->
+<div id="rejected-overlay" ng-if="systemState === 'rejected'">
+  <div class="quest-alert-box warning">
+    <div class="quest-header alert">⚠️ WARNING</div>
+    <div class="quest-body">
+      <p class="quest-msg">Penalty protocol will be activated if you reject.</p>
+      <p class="quest-desc">Do you still wish to refuse the quest?</p>
+    </div>
+    <div class="quest-footer">
+      <button class="quest-btn accept" ng-click="acceptQuest()">RECONSIDER</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SOUND TOGGLE ===== -->
+<button id="sound-btn" ng-click="toggleSound()" title="Toggle Sound">
+  <span ng-if="soundEnabled">🔊</span>
+  <span ng-if="!soundEnabled">🔇</span>
+</button>
+
+<!-- ===== MAIN APP ===== -->
+<div id="app" ng-if="systemState === 'loaded'">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <div class="system-badge">⚔ SOLO SYSTEM</div>
+      <h1 class="main-title">
+        <span class="glow-text">30 DAYS</span>
+        <span class="sub-title">CHALLENGE</span>
+      </h1>
+    </div>
+    <div class="header-right">
+      <div class="day-bubble">
+        <div class="day-label">CURRENT DAY</div>
+        <div class="day-number"><span>{{currentDay}}</span><span class="day-total">/30</span></div>
+      </div>
+      <div class="date-display">{{getDateDisplay()}}</div>
+      <div class="xp-bar-wrapper">
+        <div class="xp-label">DAILY XP <span>{{getDoneCount()}}</span>/<span>{{getTotalCount()}}</span></div>
+        <div class="xp-bar">
+          <div class="xp-fill" ng-style="{'width': getXPPercent() + '%'}"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION DAYS -->
+  <div class="day-nav">
+    <button class="nav-btn" ng-click="changeDay(currentDay - 1)" ng-disabled="currentDay <= 1">◀ PREV</button>
+    <div class="day-pills" id="day-pills">
+      <button ng-repeat="d in range(1, 30)" 
+              class="day-pill" 
+              ng-class="{'active': d === currentDay, 'completed': getDayStatus(d) === 'completed', 'partial': getDayStatus(d) === 'partial'}"
+              ng-click="changeDay(d)">
+        {{d}}
+      </button>
+    </div>
+    <button class="nav-btn" ng-click="changeDay(currentDay + 1)" ng-disabled="currentDay >= 30">NEXT ▶</button>
+  </div>
+
+  <!-- QUOTE BANNER -->
+  <div class="quote-banner">
+    <span class="quote-icon">✦</span>
+    <span>{{getQuote()}}</span>
+    <span class="quote-icon">✦</span>
+  </div>
+
+  <!-- TASK GRID -->
+  <main class="task-grid">
+    <div ng-repeat="cat in state.categories" class="cat-card" ng-class="cat.colorClass">
+      <div class="cat-progress-bar">
+        <div class="cat-progress-fill" ng-style="{'width': getCategoryPercent(cat) + '%'}"></div>
+      </div>
+      <div class="cat-header">
+        <span class="cat-icon">{{cat.icon}}</span>
+        <span class="cat-title">{{cat.title}}</span>
+        <span class="cat-progress">{{getCategoryDoneCount(cat)}}/{{cat.tasks.length}}</span>
+      </div>
+      <div class="task-list">
+        <div ng-repeat="task in cat.tasks track by $index" 
+             class="task-item" 
+             ng-class="{'done': isTaskChecked(cat.id, $index)}"
+             ng-click="toggleTask(cat.id, $index, $event)">
+          <div class="task-check"></div>
+          <span class="task-num">{{$index + 1}}.</span>
+          <span class="task-text">{{task}}</span>
+          <span class="task-xp-badge">+{{10 + $index * 5}} XP</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- EDIT MODAL -->
+  <div id="edit-modal" class="modal-overlay" ng-if="modalOpen">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="modal-icon">⚙</span>
+        <h2>EDIT TASKS</h2>
+        <button class="modal-close" ng-click="closeEditModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div ng-repeat="cat in tempCategories" class="modal-section">
+          <div class="modal-section-title">{{cat.icon}} {{cat.title}}</div>
+          <div class="modal-task-row" ng-repeat="task in cat.tasks track by $index">
+            <input type="text" ng-model="cat.tasks[$index]" placeholder="Enter task name…" />
+            <button class="del-task-btn" ng-click="removeTask(cat, $index)">✕</button>
+          </div>
+          <button class="add-task-btn" ng-click="addTask(cat)">+ ADD TASK</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-save" ng-click="saveEditModal()">💾 SAVE SYSTEM</button>
+        <button class="btn-cancel" ng-click="closeEditModal()">✕ CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL UP POPUP -->
+  <div id="levelup-popup" class="levelup-popup" ng-if="levelUpOpen">
+    <div class="levelup-inner">
+      <div class="levelup-icon">⚔</div>
+      <div class="levelup-title">QUEST COMPLETE!</div>
+      <div class="levelup-sub">Day {{completedDayIndex}} complete! All quests cleared!</div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <button class="edit-btn" ng-click="openEditModal()">⚙ EDIT TASKS</button>
+    <div class="footer-quote">Small steps today — Big changes tomorrow.</div>
+    <button class="reset-btn" ng-click="resetDay()">↺ RESET DAY</button>
+  </footer>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
